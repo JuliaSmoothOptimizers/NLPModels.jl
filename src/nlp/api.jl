@@ -47,6 +47,7 @@ function grad! end
 Evaluate ``c(x)``, the constraints at `x`.
 """
 function cons(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   c = S(undef, get_ncon(nlp.meta))
   return cons!(nlp, x, c)
@@ -58,6 +59,7 @@ end
 Evaluate ``c(x)``, the constraints at `x` in place.
 """
 function cons!(nlp::AbstractNLPModel, x::AbstractVector, cx::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) cx
   increment!(nlp, :neval_cons)
@@ -84,6 +86,7 @@ end
 Evaluate the linear constraints at `x`.
 """
 function cons_lin(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   c = S(undef, get_nlin(nlp.meta))
   return cons_lin!(nlp, x, c)
@@ -102,6 +105,7 @@ function cons_lin! end
 Evaluate the nonlinear constraints at `x`.
 """
 function cons_nln(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   c = S(undef, get_nnln(nlp.meta))
   return cons_nln!(nlp, x, c)
@@ -132,6 +136,7 @@ function jth_sparse_congrad end
 Evaluate ``f(x)`` and ``c(x)`` at `x`.
 """
 function objcons(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   c = S(undef, get_ncon(nlp.meta))
   return objcons!(nlp, x, c)
@@ -143,6 +148,7 @@ end
 Evaluate ``f(x)`` and ``c(x)`` at `x`. `c` is overwritten with the value of ``c(x)``.
 """
 function objcons!(nlp::AbstractNLPModel, x::AbstractVector, c::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) c
   f = obj(nlp, x)
@@ -182,6 +188,7 @@ Return the structure of the constraints Jacobian in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_structure(nlp::AbstractNLPModel)
+  check_constrained(nlp)
   rows = Vector{Int}(undef, get_nnzj(nlp.meta))
   cols = Vector{Int}(undef, get_nnzj(nlp.meta))
   jac_structure!(nlp, rows, cols)
@@ -198,6 +205,7 @@ function jac_structure!(
   rows::AbstractVector{T},
   cols::AbstractVector{T},
 ) where {T}
+  check_constrained(nlp)
   @lencheck get_nnzj(nlp.meta) rows cols
   lin_ind = 1:(get_lin_nnzj(nlp.meta))
   if get_nlin(nlp.meta) > 0
@@ -231,6 +239,7 @@ Return the structure of the linear constraints Jacobian in sparse coordinate for
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_lin_structure(nlp::AbstractNLPModel)
+  check_linearly_constrained(nlp)
   rows = Vector{Int}(undef, get_lin_nnzj(nlp.meta))
   cols = Vector{Int}(undef, get_lin_nnzj(nlp.meta))
   jac_lin_structure!(nlp, rows, cols)
@@ -251,6 +260,7 @@ Return the structure of the nonlinear constraints Jacobian in sparse coordinate 
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_nln_structure(nlp::AbstractNLPModel)
+  check_nonlinearly_constrained(nlp)
   rows = Vector{Int}(undef, get_nln_nnzj(nlp.meta))
   cols = Vector{Int}(undef, get_nln_nnzj(nlp.meta))
   jac_nln_structure!(nlp, rows, cols)
@@ -271,6 +281,7 @@ Evaluate ``J(x)``, the constraints Jacobian at `x` in sparse coordinate format, 
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_coord!(nlp::AbstractNLPModel, x::AbstractVector, vals::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_nnzj(nlp.meta) vals
   increment!(nlp, :neval_jac)
@@ -300,6 +311,7 @@ Evaluate ``J(x)``, the constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   vals = S(undef, get_nnzj(nlp.meta))
   return jac_coord!(nlp, x, vals)
@@ -320,6 +332,7 @@ Evaluate ``J(x)``, the constraints Jacobian at `x` as a sparse matrix.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac(nlp::AbstractNLPModel, x::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   rows, cols = jac_structure(nlp)
   vals = jac_coord(nlp, x)
@@ -341,6 +354,7 @@ Evaluate ``J(x)``, the linear constraints Jacobian at `x` in sparse coordinate f
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_lin_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   vals = S(undef, get_lin_nnzj(nlp.meta))
   return jac_lin_coord!(nlp, x, vals)
@@ -353,6 +367,7 @@ Evaluate ``J(x)``, the linear constraints Jacobian at `x` as a sparse matrix.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_lin(nlp::AbstractNLPModel, x::AbstractVector)
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   rows, cols = jac_lin_structure(nlp)
   vals = jac_lin_coord(nlp, x)
@@ -374,6 +389,7 @@ Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` in sparse coordinat
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_nln_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   vals = S(undef, get_nln_nnzj(nlp.meta))
   return jac_nln_coord!(nlp, x, vals)
@@ -386,6 +402,7 @@ Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` as a sparse matrix.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 """
 function jac_nln(nlp::AbstractNLPModel, x::AbstractVector)
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   rows, cols = jac_nln_structure(nlp)
   vals = jac_nln_coord(nlp, x)
@@ -399,6 +416,7 @@ Evaluate ``J(x)v``, the Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
 """
 function jprod(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   Jv = S(undef, get_ncon(nlp.meta))
   return jprod!(nlp, x, v, Jv)
@@ -411,6 +429,7 @@ Evaluate ``J(x)v``, the Jacobian-vector product at `x` in place.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
 """
 function jprod!(nlp::AbstractNLPModel, x::AbstractVector, v::AbstractVector, Jv::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   @lencheck get_ncon(nlp.meta) Jv
   increment!(nlp, :neval_jprod)
@@ -445,6 +464,7 @@ function jprod!(
   v::AbstractVector,
   Jv::AbstractVector,
 )
+  check_constrained(nlp)
   @lencheck get_nnzj(nlp.meta) rows cols vals
   @lencheck get_nvar(nlp.meta) v
   @lencheck get_ncon(nlp.meta) Jv
@@ -459,6 +479,7 @@ Evaluate ``J(x)v``, the linear Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
 """
 function jprod_lin(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   Jv = S(undef, get_nlin(nlp.meta))
   return jprod_lin!(nlp, x, v, Jv)
@@ -486,6 +507,7 @@ function jprod_lin!(
   v::AbstractVector,
   Jv::AbstractVector,
 )
+  check_linearly_constrained(nlp)
   @lencheck get_lin_nnzj(nlp.meta) rows cols vals
   @lencheck get_nvar(nlp.meta) v
   @lencheck get_nlin(nlp.meta) Jv
@@ -500,6 +522,7 @@ Evaluate ``J(x)v``, the nonlinear Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
 """
 function jprod_nln(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   Jv = S(undef, get_nnln(nlp.meta))
   return jprod_nln!(nlp, x, v, Jv)
@@ -527,6 +550,7 @@ function jprod_nln!(
   v::AbstractVector,
   Jv::AbstractVector,
 )
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nln_nnzj(nlp.meta) rows cols vals
   @lencheck get_nvar(nlp.meta) v
   @lencheck get_nnln(nlp.meta) Jv
@@ -541,6 +565,7 @@ Evaluate ``J(x)^Tv``, the transposed-Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
 """
 function jtprod(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) v
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -555,6 +580,7 @@ If the problem has linear and nonlinear constraints, this function allocates.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
 """
 function jtprod!(nlp::AbstractNLPModel, x::AbstractVector, v::AbstractVector, Jtv::AbstractVector)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x Jtv
   @lencheck get_ncon(nlp.meta) v
   increment!(nlp, :neval_jtprod)
@@ -591,6 +617,7 @@ function jtprod!(
   v::AbstractVector,
   Jtv::AbstractVector,
 )
+  check_constrained(nlp)
   @lencheck get_nnzj(nlp.meta) rows cols vals
   @lencheck get_ncon(nlp.meta) v
   @lencheck get_nvar(nlp.meta) Jtv
@@ -605,6 +632,7 @@ Evaluate ``J(x)^Tv``, the linear transposed-Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
 """
 function jtprod_lin(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_nlin(nlp.meta) v
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -634,6 +662,7 @@ function jtprod_lin!(
   v::AbstractVector,
   Jtv::AbstractVector,
 )
+  check_linearly_constrained(nlp)
   @lencheck get_lin_nnzj(nlp.meta) rows cols vals
   @lencheck get_nlin(nlp.meta) v
   @lencheck get_nvar(nlp.meta) Jtv
@@ -648,6 +677,7 @@ Evaluate ``J(x)^Tv``, the nonlinear transposed-Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
 """
 function jtprod_nln(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_nnln(nlp.meta) v
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -677,6 +707,7 @@ function jtprod_nln!(
   v::AbstractVector,
   Jtv::AbstractVector,
 )
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nln_nnzj(nlp.meta) rows cols vals
   @lencheck get_nnln(nlp.meta) v
   @lencheck get_nvar(nlp.meta) Jtv
@@ -692,6 +723,7 @@ The resulting object may be used as if it were a matrix, e.g., `J * v` or  `J' *
 This function is only available if both `nlp.meta.jprod_available` and `nlp.meta.jtprod_available` are set to `true`.
 """
 function jac_op(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   Jv = S(undef, get_ncon(nlp.meta))
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -712,6 +744,7 @@ function jac_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x Jtv
   @lencheck get_ncon(nlp.meta) Jv
   prod! = @closure (res, v, α, β) -> begin # res = α * J * v + β * res
@@ -759,6 +792,7 @@ function jac_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nnzj(nlp.meta) rows cols vals
   @lencheck get_ncon(nlp.meta) Jv
   @lencheck get_nvar(nlp.meta) Jtv
@@ -799,6 +833,7 @@ The resulting object may be used as if it were a matrix, e.g., `J * v` or `J' * 
 This function is only available if both `nlp.meta.jprod_available` and `nlp.meta.jtprod_available` are set to `true`.
 """
 function jac_lin_op(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   Jv = S(undef, get_nlin(nlp.meta))
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -819,6 +854,7 @@ function jac_lin_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x Jtv
   @lencheck get_nlin(nlp.meta) Jv
   prod! = @closure (res, v, α, β) -> begin # res = α * J * v + β * res
@@ -866,6 +902,7 @@ function jac_lin_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_linearly_constrained(nlp)
   @lencheck get_lin_nnzj(nlp.meta) rows cols vals
   @lencheck get_nlin(nlp.meta) Jv
   @lencheck get_nvar(nlp.meta) Jtv
@@ -906,6 +943,7 @@ The resulting object may be used as if it were a matrix, e.g., `J * v` or `J' * 
 This function is only available if both `nlp.meta.jprod_available` and `nlp.meta.jtprod_available` are set to `true`.
 """
 function jac_nln_op(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   Jv = S(undef, get_nnln(nlp.meta))
   Jtv = S(undef, get_nvar(nlp.meta))
@@ -926,6 +964,7 @@ function jac_nln_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x Jtv
   @lencheck get_nnln(nlp.meta) Jv
   prod! = @closure (res, v, α, β) -> begin # res = α * J * v + β * res
@@ -973,6 +1012,7 @@ function jac_nln_op!(
   Jv::AbstractVector,
   Jtv::AbstractVector,
 ) where {T, S}
+  check_nonlinearly_constrained(nlp)
   @lencheck get_nln_nnzj(nlp.meta) rows cols vals
   @lencheck get_nnln(nlp.meta) Jv
   @lencheck get_nvar(nlp.meta) Jtv
@@ -1013,6 +1053,7 @@ Only the lower triangle is returned.
 This function is only available when `nlp.meta.sparse_hessian` is set to `true`.
 """
 function jth_hess_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector, j::Integer) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @rangecheck 1 get_ncon(nlp.meta) j
   vals = S(undef, get_nnzh(nlp.meta))
@@ -1037,6 +1078,7 @@ A `Symmetric` object wrapping the lower triangle is returned.
 This function is only available when `nlp.meta.sparse_hessian` is set to `true`.
 """
 function jth_hess(nlp::AbstractNLPModel, x::AbstractVector, j::Integer)
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @rangecheck 1 get_ncon(nlp.meta) j
   rows, cols = hess_structure(nlp)
@@ -1055,6 +1097,7 @@ function jth_hprod(
   v::AbstractVector,
   j::Integer,
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   @rangecheck 1 get_ncon(nlp.meta) j
   Hv = S(undef, get_nvar(nlp.meta))
@@ -1080,6 +1123,7 @@ function ghjvprod(
   g::AbstractVector,
   v::AbstractVector,
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x g v
   gHv = S(undef, get_ncon(nlp.meta))
   return ghjvprod!(nlp, x, g, v, gHv)
@@ -1178,6 +1222,7 @@ function hess_coord(
   y::AbstractVector;
   obj_weight::Real = one(T),
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) y
   vals = S(undef, get_nnzh(nlp.meta))
@@ -1230,6 +1275,7 @@ function hess(
   y::AbstractVector;
   obj_weight::Real = one(T),
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) y
   rows, cols = hess_structure(nlp)
@@ -1271,6 +1317,7 @@ function hprod(
   v::AbstractVector;
   obj_weight::Real = one(T),
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x v
   @lencheck get_ncon(nlp.meta) y
   Hv = S(undef, get_nvar(nlp.meta))
@@ -1362,6 +1409,7 @@ function hess_op(
   y::AbstractVector;
   obj_weight::Real = one(T),
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) y
   Hv = S(undef, get_nvar(nlp.meta))
@@ -1464,6 +1512,7 @@ function hess_op!(
   Hv::AbstractVector;
   obj_weight::Real = one(T),
 ) where {T, S}
+  check_constrained(nlp)
   @lencheck get_nvar(nlp.meta) x Hv
   @lencheck get_ncon(nlp.meta) y
   prod! = @closure (res, v, α, β) -> begin
