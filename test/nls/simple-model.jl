@@ -143,7 +143,7 @@ function NLPModels.cons_nln!(nls::SimpleNLSModel, x::AbstractVector, cx::Abstrac
   return cx
 end
 
-function NLPModels.jac_nln_structure!(
+function NLPModels.jac_structure_nln!(
   nls::SimpleNLSModel,
   rows::AbstractVector{<:Integer},
   cols::AbstractVector{<:Integer},
@@ -154,7 +154,7 @@ function NLPModels.jac_nln_structure!(
   return rows, cols
 end
 
-function NLPModels.jac_nln_coord!(nls::SimpleNLSModel, x::AbstractVector, vals::AbstractVector)
+function NLPModels.jac_coord_nln!(nls::SimpleNLSModel, x::AbstractVector, vals::AbstractVector)
   @lencheck 2 x
   @lencheck 6 vals
   increment!(nls, :neval_jac_nln)

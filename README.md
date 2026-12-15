@@ -100,8 +100,8 @@ Attribute          | Type          | Notes
 `y0  `             | `S`           | initial Lagrange multipliers
 `lcon`             | `S`           | vector of constraint lower bounds
 `ucon`             | `S`           | vector of constraint upper bounds
-`lin `             | `Vector{Int}` | indices of linear constraints
-`nln`              | `Vector{Int}` | indices of nonlinear constraints
+`nln`              | `UnitRange{Int}` | indices of nonlinear constraints (`1:nnln`)
+`lin `             | `UnitRange{Int}` | indices of linear constraints (`nnln+1:ncon`)
 `jfix`             | `Vector{Int}` | indices of equality constraints
 `jlow`             | `Vector{Int}` | indices of constraints of the form c(x) ≥ cl
 `jupp`             | `Vector{Int}` | indices of constraints of the form c(x) ≤ cu
