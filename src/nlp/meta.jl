@@ -185,6 +185,24 @@ function NLPModelMeta{T, S}(
   @assert nnzj == lin_nnzj + nln_nnzj
   @assert 0 ≤ nlin ≤ ncon
 
+  # nonlinear constraints appear before linear constraints by convention
+  nnln = ncon - nlin
+  nln = 1:nnln
+  lin = (nnln + 1):ncon
+
+  # simple sanity checks
+  nlin == 0 && lin_nnzj > 0 && error("lin_nnzj > 0 but nlin == 0")
+  nlin > 0 && lin_nnzj == 0 && error("lin_nnzj == 0 but nlin > 0")
+  nnln == 0 && nln_nnzj > 0 && error("nln_nnzj > 0 but nnln == 0")
+  nnln > 0 && nln_nnzj == 0 && error("nln_nnzj == 0 but nnln > 0")
+  nnln > 0 && nnzh == 0 && error("nnzh == 0 but nnln > 0")
+  if nlin > 0
+    @assert 0 < lin_nnzj ≤ nlin * nvar
+  end
+  if nnln > 0
+    @assert 0 < nln_nnzj ≤ nnln * nvar
+  end
+
   if variable_bounds_analysis
     ifix = findall(lvar .== uvar)
     ilow = findall((lvar .> T(-Inf)) .& (uvar .== T(Inf)))
@@ -216,11 +234,6 @@ function NLPModelMeta{T, S}(
     jfree = Int[]
     jinf = Int[]
   end
-
-  # nonlinear constraints appear before linear constraints by convention
-  nnln = ncon - nlin
-  nln = 1:nnln
-  lin = (nnln + 1):ncon
 
   NLPModelMeta{T, S}(
     nvar,

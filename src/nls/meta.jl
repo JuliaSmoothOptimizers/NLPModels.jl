@@ -64,6 +64,7 @@ struct NLSMeta{T, S}
   ) where {T, S}
     nnzj = max(0, nnzj)
     nnzh = max(0, nnzh)
+    @assert 0 ≤ nlin ≤ nequ
 
     nnln = nequ - nlin
     nln = 1:nnln
