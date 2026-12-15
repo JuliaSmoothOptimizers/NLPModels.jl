@@ -111,7 +111,7 @@ function NLPModels.cons_lin!(nlp::SimpleNLPModel, x::AbstractVector, cx::Abstrac
   return cx
 end
 
-function NLPModels.jac_nln_structure!(
+function NLPModels.jac_structure_nln!(
   nlp::SimpleNLPModel,
   rows::AbstractVector{Int},
   cols::AbstractVector{Int},
@@ -122,7 +122,7 @@ function NLPModels.jac_nln_structure!(
   return rows, cols
 end
 
-function NLPModels.jac_lin_structure!(
+function NLPModels.jac_structure_lin!(
   nlp::SimpleNLPModel,
   rows::AbstractVector{Int},
   cols::AbstractVector{Int},
@@ -133,14 +133,14 @@ function NLPModels.jac_lin_structure!(
   return rows, cols
 end
 
-function NLPModels.jac_nln_coord!(nlp::SimpleNLPModel, x::AbstractVector, vals::AbstractVector)
+function NLPModels.jac_coord_nln!(nlp::SimpleNLPModel, x::AbstractVector, vals::AbstractVector)
   @lencheck 2 x vals
   increment!(nlp, :neval_jac_nln)
   vals .= [-2 * x[1] / nlp.p, -2 * x[2]]
   return vals
 end
 
-function NLPModels.jac_lin_coord!(nlp::SimpleNLPModel, x::AbstractVector, vals::AbstractVector)
+function NLPModels.jac_coord_lin!(nlp::SimpleNLPModel, x::AbstractVector, vals::AbstractVector)
   @lencheck 2 x vals
   increment!(nlp, :neval_jac_lin)
   vals .= [1, -2]

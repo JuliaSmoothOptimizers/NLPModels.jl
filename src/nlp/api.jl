@@ -3,9 +3,9 @@ export cons, cons!, cons_lin, cons_lin!, cons_nln, cons_nln!
 export jth_con, jth_congrad, jth_congrad!, jth_sparse_congrad
 export jac_structure!, jac_structure, jac_coord!, jac_coord
 export jac, jprod, jprod!, jtprod, jtprod!, jac_op, jac_op!
-export jac_lin_structure!, jac_lin_structure, jac_lin_coord!, jac_lin_coord
+export jac_structure_lin!, jac_structure_lin, jac_coord_lin!, jac_coord_lin
 export jac_lin, jprod_lin, jprod_lin!, jtprod_lin, jtprod_lin!, jac_lin_op, jac_lin_op!
-export jac_nln_structure!, jac_nln_structure, jac_nln_coord!, jac_nln_coord
+export jac_structure_nln!, jac_structure_nln, jac_coord_nln!, jac_coord_nln
 export jac_nln, jprod_nln, jprod_nln!, jtprod_nln, jtprod_nln!, jac_nln_op, jac_nln_op!
 export jth_hess_coord, jth_hess_coord!, jth_hess
 export jth_hprod, jth_hprod!, ghjvprod, ghjvprod!
@@ -191,59 +191,59 @@ function jac_structure!(
   @lencheck get_nnzj(nlp.meta) rows cols
   if get_nnln(nlp.meta) > 0
     nln_ind = 1:(get_nln_nnzj(nlp.meta))
-    jac_nln_structure!(nlp, view(rows, nln_ind), view(cols, nln_ind))
+    jac_structure_nln!(nlp, view(rows, nln_ind), view(cols, nln_ind))
   end
   if get_nlin(nlp.meta) > 0
     lin_ind = (get_nln_nnzj(nlp.meta) + 1):(get_nln_nnzj(nlp.meta) + get_lin_nnzj(nlp.meta))
-    jac_lin_structure!(nlp, view(rows, lin_ind), view(cols, lin_ind))
+    jac_structure_lin!(nlp, view(rows, lin_ind), view(cols, lin_ind))
     view(rows, lin_ind) .+= get_nnln(nlp.meta)
   end
   return rows, cols
 end
 
 """
-    (rows,cols) = jac_lin_structure(nlp.meta)
+    (rows,cols) = jac_structure_lin(nlp.meta)
 
 Return the structure of the linear constraints Jacobian in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_lin_structure(nlp::AbstractNLPModel)
+function jac_structure_lin(nlp::AbstractNLPModel)
   rows = Vector{Int}(undef, get_lin_nnzj(nlp.meta))
   cols = Vector{Int}(undef, get_lin_nnzj(nlp.meta))
-  jac_lin_structure!(nlp, rows, cols)
+  jac_structure_lin!(nlp, rows, cols)
 end
 
 """
-    jac_lin_structure!(nlp, rows, cols)
+    jac_structure_lin!(nlp, rows, cols)
 
 Return the structure of the linear constraints Jacobian in sparse coordinate format in place.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_lin_structure! end
+function jac_structure_lin! end
 
 """
-    (rows,cols) = jac_nln_structure(nlp.meta)
+    (rows,cols) = jac_structure_nln(nlp.meta)
 
 Return the structure of the nonlinear constraints Jacobian in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_nln_structure(nlp::AbstractNLPModel)
+function jac_structure_nln(nlp::AbstractNLPModel)
   rows = Vector{Int}(undef, get_nln_nnzj(nlp.meta))
   cols = Vector{Int}(undef, get_nln_nnzj(nlp.meta))
-  jac_nln_structure!(nlp, rows, cols)
+  jac_structure_nln!(nlp, rows, cols)
 end
 
 """
-    jac_nln_structure!(nlp, rows, cols)
+    jac_structure_nln!(nlp, rows, cols)
 
 Return the structure of the nonlinear constraints Jacobian in sparse coordinate format in place.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_nln_structure! end
+function jac_structure_nln! end
 
 """
     vals = jac_coord!(nlp, x, vals)
@@ -258,11 +258,11 @@ function jac_coord!(nlp::AbstractNLPModel, x::AbstractVector, vals::AbstractVect
   increment!(nlp, :neval_jac)
   if get_nnln(nlp.meta) > 0
     nln_ind = 1:(get_nln_nnzj(nlp.meta))
-    jac_nln_coord!(nlp, x, view(vals, nln_ind))
+    jac_coord_nln!(nlp, x, view(vals, nln_ind))
   end
   if get_nlin(nlp.meta) > 0
     lin_ind = (get_nln_nnzj(nlp.meta) + 1):(get_nln_nnzj(nlp.meta) + get_lin_nnzj(nlp.meta))
-    jac_lin_coord!(nlp, x, view(vals, lin_ind))
+    jac_coord_lin!(nlp, x, view(vals, lin_ind))
   end
   return vals
 end
@@ -304,25 +304,25 @@ function jac(nlp::AbstractNLPModel, x::AbstractVector)
 end
 
 """
-    vals = jac_lin_coord!(nlp, x, vals)
+    vals = jac_coord_lin!(nlp, x, vals)
 
 Evaluate ``J(x)``, the linear constraints Jacobian at `x` in sparse coordinate format, overwriting `vals`.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_lin_coord! end
+function jac_coord_lin! end
 
 """
-    vals = jac_lin_coord(nlp, x)
+    vals = jac_coord_lin(nlp, x)
 
 Evaluate ``J(x)``, the linear constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_lin_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+function jac_coord_lin(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
   vals = S(undef, get_lin_nnzj(nlp.meta))
-  return jac_lin_coord!(nlp, x, vals)
+  return jac_coord_lin!(nlp, x, vals)
 end
 
 """
@@ -333,31 +333,31 @@ This function is only available when both `nlp.meta.jac_available` and `nlp.meta
 """
 function jac_lin(nlp::AbstractNLPModel, x::AbstractVector)
   @lencheck get_nvar(nlp.meta) x
-  rows, cols = jac_lin_structure(nlp)
-  vals = jac_lin_coord(nlp, x)
+  rows, cols = jac_structure_lin(nlp)
+  vals = jac_coord_lin(nlp, x)
   sparse(rows, cols, vals, get_nlin(nlp.meta), get_nvar(nlp.meta))
 end
 
 """
-    vals = jac_nln_coord!(nlp, x, vals)
+    vals = jac_coord_nln!(nlp, x, vals)
 
 Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` in sparse coordinate format, overwriting `vals`.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_nln_coord! end
+function jac_coord_nln! end
 
 """
-    vals = jac_nln_coord(nlp, x)
+    vals = jac_coord_nln(nlp, x)
 
 Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
 Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
-function jac_nln_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
+function jac_coord_nln(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
   vals = S(undef, get_nln_nnzj(nlp.meta))
-  return jac_nln_coord!(nlp, x, vals)
+  return jac_coord_nln!(nlp, x, vals)
 end
 
 """
@@ -368,8 +368,8 @@ This function is only available when both `nlp.meta.jac_available` and `nlp.meta
 """
 function jac_nln(nlp::AbstractNLPModel, x::AbstractVector)
   @lencheck get_nvar(nlp.meta) x
-  rows, cols = jac_nln_structure(nlp)
-  vals = jac_nln_coord(nlp, x)
+  rows, cols = jac_structure_nln(nlp)
+  vals = jac_coord_nln(nlp, x)
   sparse(rows, cols, vals, get_nnln(nlp.meta), get_nvar(nlp.meta))
 end
 
@@ -1482,3 +1482,12 @@ These are typically used to normalize constraints to have similar magnitudes and
 convergence behavior in nonlinear solvers.
 """
 function conscale end
+
+@deprecate jac_lin_structure(nlp::AbstractNLPModel) jac_structure_lin(nlp)
+@deprecate jac_lin_structure!(nlp::AbstractNLPModel, rows, cols) jac_structure_lin!(nlp, rows, cols)
+@deprecate jac_nln_structure(nlp::AbstractNLPModel) jac_structure_nln(nlp)
+@deprecate jac_nln_structure!(nlp::AbstractNLPModel, rows, cols) jac_structure_nln!(nlp, rows, cols)
+@deprecate jac_lin_coord(nlp::AbstractNLPModel, x) jac_coord_lin(nlp, x)
+@deprecate jac_lin_coord!(nlp::AbstractNLPModel, x, vals) jac_coord_lin!(nlp, x, vals)
+@deprecate jac_nln_coord(nlp::AbstractNLPModel, x) jac_coord_nln(nlp, x)
+@deprecate jac_nln_coord!(nlp::AbstractNLPModel, x, vals) jac_coord_nln!(nlp, x, vals)
