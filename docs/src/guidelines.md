@@ -74,10 +74,10 @@ The following functions should be defined:
 - Constraints (constrained models need to worry about these and the ones above)
   - `cons_lin!(nlp, x, c)`
   - `cons_nln!(nlp, x, c)`
-  - `jac_lin_structure!(nlp, jrows, jcols)` (sparse Jacobian)
-  - `jac_nln_structure!(nlp, jrows, jcols)` (sparse Jacobian)
-  - `jac_lin_coord!(nlp, x, jvals)` (sparse Jacobian)
-  - `jac_nln_coord!(nlp, x, jvals)` (sparse Jacobian)
+  - `jac_structure_lin!(nlp, jrows, jcols)` (sparse Jacobian)
+  - `jac_structure_nln!(nlp, jrows, jcols)` (sparse Jacobian)
+  - `jac_coord_lin!(nlp, x, jvals)` (sparse Jacobian)
+  - `jac_coord_nln!(nlp, x, jvals)` (sparse Jacobian)
   - `jac_dense!(nlp, x, Jx)` (dense Jacobian)
   - `jprod_lin!(nlp, x, v, Jv)`
   - `jprod_nln!(nlp, x, v, Jv)`

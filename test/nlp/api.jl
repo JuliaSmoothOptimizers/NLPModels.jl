@@ -62,15 +62,29 @@
   @test fx ≈ f(x)
   @test gx ≈ ∇f(x)
   @test jprod!(nlp, jac_structure(nlp)..., jac_coord(nlp, x), v, Jv) ≈ J(x) * v
-  @test jprod_nln!(nlp, jac_nln_structure(nlp)..., jac_nln_coord(nlp, x), v, Jv[nln]) ≈
+  @test jprod_nln!(nlp, jac_structure_nln(nlp)..., jac_coord_nln(nlp, x), v, Jv[nln]) ≈
         J(x)[nln, :] * v
-  @test jprod_lin!(nlp, jac_lin_structure(nlp)..., jac_lin_coord(nlp, x), v, Jv[lin]) ≈
+  @test jprod_lin!(nlp, jac_structure_lin(nlp)..., jac_coord_lin(nlp, x), v, Jv[lin]) ≈
         J(x)[lin, :] * v
   @test jtprod!(nlp, jac_structure(nlp)..., jac_coord(nlp, x), w, Jtw) ≈ J(x)' * w
-  @test jtprod_nln!(nlp, jac_nln_structure(nlp)..., jac_nln_coord(nlp, x), w[nln], Jtw) ≈
+  @test jtprod_nln!(nlp, jac_structure_nln(nlp)..., jac_coord_nln(nlp, x), w[nln], Jtw) ≈
         J(x)[nln, :]' * w[nln]
-  @test jtprod_lin!(nlp, jac_lin_structure(nlp)..., jac_lin_coord(nlp, x), w[lin], Jtw) ≈
+  @test jtprod_lin!(nlp, jac_structure_lin(nlp)..., jac_coord_lin(nlp, x), w[lin], Jtw) ≈
         J(x)[lin, :]' * w[lin]
+  @testset "Deprecated Jacobian API names" begin
+    @test (@test_deprecated jac_lin_structure(nlp)) == jac_structure_lin(nlp)
+    @test (@test_deprecated jac_nln_structure(nlp)) == jac_structure_nln(nlp)
+    rows, cols = zeros(Int, nlp.meta.lin_nnzj), zeros(Int, nlp.meta.lin_nnzj)
+    @test (@test_deprecated jac_lin_structure!(nlp, rows, cols)) == jac_structure_lin(nlp)
+    rows, cols = zeros(Int, nlp.meta.nln_nnzj), zeros(Int, nlp.meta.nln_nnzj)
+    @test (@test_deprecated jac_nln_structure!(nlp, rows, cols)) == jac_structure_nln(nlp)
+    @test (@test_deprecated jac_lin_coord(nlp, x)) ≈ jac_coord_lin(nlp, x)
+    @test (@test_deprecated jac_nln_coord(nlp, x)) ≈ jac_coord_nln(nlp, x)
+    vals = zeros(nlp.meta.lin_nnzj)
+    @test (@test_deprecated jac_lin_coord!(nlp, x, vals)) ≈ jac_coord_lin(nlp, x)
+    vals = zeros(nlp.meta.nln_nnzj)
+    @test (@test_deprecated jac_nln_coord!(nlp, x, vals)) ≈ jac_coord_nln(nlp, x)
+  end
   Jop = jac_op!(nlp, x, Jv, Jtw)
   @test Jop * v ≈ J(x) * v
   @test Jop' * w ≈ J(x)' * w
@@ -92,7 +106,7 @@
   @test mul!(w[nln], Jop, v, 1.0, -1.0) ≈ res
   res = J(x)[nln, :]' * w[nln] - v
   @test mul!(v, Jop', w[nln], 1.0, -1.0) ≈ res
-  Jop = jac_nln_op!(nlp, jac_nln_structure(nlp)..., jac_nln_coord(nlp, x), Jv[nln], Jtw)
+  Jop = jac_nln_op!(nlp, jac_structure_nln(nlp)..., jac_coord_nln(nlp, x), Jv[nln], Jtw)
   @test Jop * v ≈ J(x)[nln, :] * v
   @test Jop' * w[nln] ≈ J(x)[nln, :]' * w[nln]
   res = J(x)[nln, :] * v - w[nln]
@@ -106,7 +120,7 @@
   @test mul!(w[lin], Jop, v, 1.0, -1.0) ≈ res
   res = J(x)[lin, :]' * w[lin] - v
   @test mul!(v, Jop', w[lin], 1.0, -1.0) ≈ res
-  Jop = jac_lin_op!(nlp, jac_lin_structure(nlp)..., jac_lin_coord(nlp, x), Jv[lin], Jtw)
+  Jop = jac_lin_op!(nlp, jac_structure_lin(nlp)..., jac_coord_lin(nlp, x), Jv[lin], Jtw)
   @test Jop * v ≈ J(x)[lin, :] * v
   @test Jop' * w[lin] ≈ Jtw
   res = J(x)[lin, :] * v - w[lin]
