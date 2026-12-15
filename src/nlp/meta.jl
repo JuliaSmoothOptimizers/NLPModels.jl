@@ -194,8 +194,8 @@ function NLPModelMeta{T, S}(
   nlin == 0 && lin_nnzj > 0 && error("lin_nnzj > 0 but nlin == 0")
   nlin > 0 && lin_nnzj == 0 && error("lin_nnzj == 0 but nlin > 0")
   nnln == 0 && nln_nnzj > 0 && error("nln_nnzj > 0 but nnln == 0")
-  nnln > 0 && nln_nnzj == 0 && error("nln_nnzj == 0 but nnln > 0")
-  nnln > 0 && nnzh == 0 && error("nnzh == 0 but nnln > 0")
+  # It is allowed that nnln > 0 but yet nln_nnzj == 0 if the user classifies linear constraints as nonlinear.
+  # Similarly, it is allowed that nnln > 0 but yet nnzh == 0.
 
   if variable_bounds_analysis
     ifix = findall(lvar .== uvar)
