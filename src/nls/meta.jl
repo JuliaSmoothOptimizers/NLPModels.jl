@@ -14,7 +14,7 @@ The following keyword arguments are accepted:
 - `x0`: initial guess
 - `nnzj`: number of elements needed to store the nonzeros of the Jacobian of the residual
 - `nnzh`: number of elements needed to store the nonzeros of the sum of Hessians of the residuals
-- `lin`: indices of linear residuals
+- `lin`: number of linear residuals
 - `jac_residual_available`: indicates whether the sparse Jacobian of the residuals is available
 - `hess_residual_available`: indicates whether the sum of the sparse Hessians of the residuals is available
 - `jprod_residual_available`: indicates whether the Jacobian-vector product for the residuals is available
@@ -26,7 +26,10 @@ The following keyword arguments are accepted:
 - `nvar`: number of variables
 - `nln`: indices of nonlinear residuals
 - `nnln`: number of nonlinear general residuals
-- `nlin`: number of linear residuals
+- `lin`: inidices of linear residuals
+
+Though not currently enforced, a future version of this package will require that nonlinear residuals always appear before linear residuals.
+Hence, `nln` is always `1:nnln` and `lin` is always `(nnln + 1):nequ`.
 """
 struct NLSMeta{T, S}
   nequ::Int
@@ -35,9 +38,9 @@ struct NLSMeta{T, S}
   nnzj::Int  # Number of elements needed to store the nonzeros of the Jacobian of the residual
   nnzh::Int  # Number of elements needed to store the nonzeros of the sum of Hessians of the residuals
 
-  nln::Vector{Int} # List of nonlinear residuals
+  nln::UnitRange{Int} # List of nonlinear residuals
   nnln::Int # = length(nln)
-  lin::Vector{Int} # List of linear residuals
+  lin::UnitRange{Int} # List of linear residuals
   nlin::Int # = length(lin)
 
   jac_residual_available::Bool
@@ -50,9 +53,9 @@ struct NLSMeta{T, S}
     nequ::Int,
     nvar::Int;
     x0::S = fill!(S(undef, nvar), zero(T)),
-    nnzj = nequ * nvar,
-    nnzh = div(nvar * (nvar + 1), 2),
-    lin = Int[],
+    nnzj::Int = nequ * nvar,
+    nnzh::Int = div(nvar * (nvar + 1), 2),
+    nlin::Int = 0,
     jac_residual_available::Bool = true,
     hess_residual_available::Bool = true,
     jprod_residual_available::Bool = true,
@@ -62,9 +65,9 @@ struct NLSMeta{T, S}
     nnzj = max(0, nnzj)
     nnzh = max(0, nnzh)
 
-    nln = setdiff(1:nequ, lin)
-    nlin = length(lin)
-    nnln = length(nln)
+    nnln = nequ - nlin
+    nln = 1:nnln
+    lin = (nnln + 1):nequ
 
     return new{T, S}(
       nequ,

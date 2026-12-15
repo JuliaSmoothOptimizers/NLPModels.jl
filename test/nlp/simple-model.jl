@@ -28,7 +28,7 @@ function SimpleNLPModel(::Type{T}; p = T(4)) where {T}
     lcon = [zero(T); zero(T)],
     ucon = [zero(T); T(Inf)],
     name = "Simple NLP Model",
-    lin = [1],
+    nlin = 1,
     lin_nnzj = 2,
     nln_nnzj = 2,
   )

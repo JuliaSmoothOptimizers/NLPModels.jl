@@ -56,25 +56,14 @@ end
     c = cons!(nlp, x, c)
 
 Evaluate ``c(x)``, the constraints at `x` in place.
+By convention, nonlinear constraints appear before linear constraints.
 """
 function cons!(nlp::AbstractNLPModel, x::AbstractVector, cx::AbstractVector)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_ncon(nlp.meta) cx
   increment!(nlp, :neval_cons)
-  if get_nlin(nlp.meta) > 0
-    if get_nnln(nlp.meta) == 0
-      cons_lin!(nlp, x, cx)
-    else
-      cons_lin!(nlp, x, view(cx, get_lin(nlp.meta)))
-    end
-  end
-  if get_nnln(nlp.meta) > 0
-    if get_nlin(nlp.meta) == 0
-      cons_nln!(nlp, x, cx)
-    else
-      cons_nln!(nlp, x, view(cx, get_nln(nlp.meta)))
-    end
-  end
+  get_nnln(nlp.meta) > 0 && cons_nln!(nlp, x, view(cx, get_nln(nlp.meta)))
+  get_nlin(nlp.meta) > 0 && cons_lin!(nlp, x, view(cx, get_lin(nlp.meta)))
   return cx
 end
 
@@ -192,6 +181,7 @@ end
 
 Return the structure of the constraints Jacobian in sparse coordinate format in place.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jac_structure!(
   nlp::AbstractNLPModel,
@@ -199,27 +189,14 @@ function jac_structure!(
   cols::AbstractVector{T},
 ) where {T}
   @lencheck get_nnzj(nlp.meta) rows cols
-  lin_ind = 1:(get_lin_nnzj(nlp.meta))
-  if get_nlin(nlp.meta) > 0
-    if get_nnln(nlp.meta) == 0
-      jac_lin_structure!(nlp, rows, cols)
-    else
-      jac_lin_structure!(nlp, view(rows, lin_ind), view(cols, lin_ind))
-      for i in lin_ind
-        rows[i] += count(x < get_lin(nlp.meta)[rows[i]] for x in get_nln(nlp.meta))
-      end
-    end
-  end
   if get_nnln(nlp.meta) > 0
-    if get_nlin(nlp.meta) == 0
-      jac_nln_structure!(nlp, rows, cols)
-    else
-      nln_ind = (get_lin_nnzj(nlp.meta) + 1):(get_lin_nnzj(nlp.meta) + get_nln_nnzj(nlp.meta))
-      jac_nln_structure!(nlp, view(rows, nln_ind), view(cols, nln_ind))
-      for i in nln_ind
-        rows[i] += count(x < get_nln(nlp.meta)[rows[i]] for x in get_lin(nlp.meta))
-      end
-    end
+    nln_ind = 1:(get_nln_nnzj(nlp.meta))
+    jac_nln_structure!(nlp, view(rows, nln_ind), view(cols, nln_ind))
+  end
+  if get_nlin(nlp.meta) > 0
+    lin_ind = (get_nln_nnzj(nlp.meta) + 1):(get_nln_nnzj(nlp.meta) + get_lin_nnzj(nlp.meta))
+    jac_lin_structure!(nlp, view(rows, lin_ind), view(cols, lin_ind))
+    view(rows, lin_ind) .+= get_nnln(nlp.meta)
   end
   return rows, cols
 end
@@ -229,6 +206,7 @@ end
 
 Return the structure of the linear constraints Jacobian in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_lin_structure(nlp::AbstractNLPModel)
   rows = Vector{Int}(undef, get_lin_nnzj(nlp.meta))
@@ -241,6 +219,7 @@ end
 
 Return the structure of the linear constraints Jacobian in sparse coordinate format in place.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_lin_structure! end
 
@@ -249,6 +228,7 @@ function jac_lin_structure! end
 
 Return the structure of the nonlinear constraints Jacobian in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_nln_structure(nlp::AbstractNLPModel)
   rows = Vector{Int}(undef, get_nln_nnzj(nlp.meta))
@@ -261,6 +241,7 @@ end
 
 Return the structure of the nonlinear constraints Jacobian in sparse coordinate format in place.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_nln_structure! end
 
@@ -269,26 +250,19 @@ function jac_nln_structure! end
 
 Evaluate ``J(x)``, the constraints Jacobian at `x` in sparse coordinate format, overwriting `vals`.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jac_coord!(nlp::AbstractNLPModel, x::AbstractVector, vals::AbstractVector)
   @lencheck get_nvar(nlp.meta) x
   @lencheck get_nnzj(nlp.meta) vals
   increment!(nlp, :neval_jac)
-  if get_nlin(nlp.meta) > 0
-    if get_nnln(nlp.meta) == 0
-      jac_lin_coord!(nlp, x, vals)
-    else
-      lin_ind = 1:(get_lin_nnzj(nlp.meta))
-      jac_lin_coord!(nlp, x, view(vals, lin_ind))
-    end
-  end
   if get_nnln(nlp.meta) > 0
-    if get_nlin(nlp.meta) == 0
-      jac_nln_coord!(nlp, x, vals)
-    else
-      nln_ind = (get_lin_nnzj(nlp.meta) + 1):(get_lin_nnzj(nlp.meta) + get_nln_nnzj(nlp.meta))
-      jac_nln_coord!(nlp, x, view(vals, nln_ind))
-    end
+    nln_ind = 1:(get_nln_nnzj(nlp.meta))
+    jac_nln_coord!(nlp, x, view(vals, nln_ind))
+  end
+  if get_nlin(nlp.meta) > 0
+    lin_ind = (get_nln_nnzj(nlp.meta) + 1):(get_nln_nnzj(nlp.meta) + get_lin_nnzj(nlp.meta))
+    jac_lin_coord!(nlp, x, view(vals, lin_ind))
   end
   return vals
 end
@@ -298,6 +272,7 @@ end
 
 Evaluate ``J(x)``, the constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jac_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
@@ -310,6 +285,7 @@ end
 
 Evaluate ``J(x)``, the constraints Jacobian at `x` in dense format, overwriting `Jx`.
 This function is only available when `nlp.meta.jac_available` is set to `true` and `nlp.meta.sparse_jacobian` is set to `false`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jac_dense! end
 
@@ -318,6 +294,7 @@ function jac_dense! end
 
 Evaluate ``J(x)``, the constraints Jacobian at `x` as a sparse matrix.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jac(nlp::AbstractNLPModel, x::AbstractVector)
   @lencheck get_nvar(nlp.meta) x
@@ -331,6 +308,7 @@ end
 
 Evaluate ``J(x)``, the linear constraints Jacobian at `x` in sparse coordinate format, overwriting `vals`.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_lin_coord! end
 
@@ -339,6 +317,7 @@ function jac_lin_coord! end
 
 Evaluate ``J(x)``, the linear constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the linear part of the Jacobian should be indexed by `1:get_nlin(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_lin_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
@@ -364,6 +343,7 @@ end
 
 Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` in sparse coordinate format, overwriting `vals`.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_nln_coord! end
 
@@ -372,6 +352,7 @@ function jac_nln_coord! end
 
 Evaluate ``J(x)``, the nonlinear constraints Jacobian at `x` in sparse coordinate format.
 This function is only available when both `nlp.meta.jac_available` and `nlp.meta.sparse_jacobian` are set to `true`.
+Rows and column indices of the nonlinear part of the Jacobian should be indexed by `1:get_nnln(nlp.meta)` and `1:get_nvar(nlp.meta)`, respectively.
 """
 function jac_nln_coord(nlp::AbstractNLPModel{T, S}, x::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
@@ -397,6 +378,7 @@ end
 
 Evaluate ``J(x)v``, the Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jprod(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x v
@@ -409,25 +391,14 @@ end
 
 Evaluate ``J(x)v``, the Jacobian-vector product at `x` in place.
 This function is only available if `nlp.meta.jprod_available` is set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jprod!(nlp::AbstractNLPModel, x::AbstractVector, v::AbstractVector, Jv::AbstractVector)
   @lencheck get_nvar(nlp.meta) x v
   @lencheck get_ncon(nlp.meta) Jv
   increment!(nlp, :neval_jprod)
-  if get_nlin(nlp.meta) > 0
-    if get_nnln(nlp.meta) == 0
-      jprod_lin!(nlp, x, v, Jv)
-    else
-      jprod_lin!(nlp, x, v, view(Jv, get_lin(nlp.meta)))
-    end
-  end
-  if get_nnln(nlp.meta) > 0
-    if get_nlin(nlp.meta) == 0
-      jprod_nln!(nlp, x, v, Jv)
-    else
-      jprod_nln!(nlp, x, v, view(Jv, get_nln(nlp.meta)))
-    end
-  end
+  get_nnln(nlp.meta) > 0 && jprod_nln!(nlp, x, v, view(Jv, get_nln(nlp.meta)))
+  get_nlin(nlp.meta) > 0 && jprod_lin!(nlp, x, v, view(Jv, get_lin(nlp.meta)))
   return Jv
 end
 
@@ -539,6 +510,7 @@ end
 
 Evaluate ``J(x)^Tv``, the transposed-Jacobian-vector product at `x`.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jtprod(nlp::AbstractNLPModel{T, S}, x::AbstractVector, v::AbstractVector) where {T, S}
   @lencheck get_nvar(nlp.meta) x
@@ -553,25 +525,20 @@ end
 Evaluate ``J(x)^Tv``, the transposed-Jacobian-vector product at `x` in place.
 If the problem has linear and nonlinear constraints, this function allocates.
 This function is only available if `nlp.meta.jtprod_available` is set to `true`.
+The Jacobian of the nonlinear constraints appears in rows `1:get_nnln(nlp.meta)` and the Jacobian of the linear constraints appears in rows `(get_nnln(nlp.meta)+1):get_ncon(nlp.meta)`.
 """
 function jtprod!(nlp::AbstractNLPModel, x::AbstractVector, v::AbstractVector, Jtv::AbstractVector)
   @lencheck get_nvar(nlp.meta) x Jtv
   @lencheck get_ncon(nlp.meta) v
   increment!(nlp, :neval_jtprod)
-  if get_nnln(nlp.meta) == 0
-    (get_nlin(nlp.meta) > 0) && jtprod_lin!(nlp, x, v, Jtv)
-  elseif get_nlin(nlp.meta) == 0
-    (get_nnln(nlp.meta) > 0) && jtprod_nln!(nlp, x, v, Jtv)
-  elseif get_nlin(nlp.meta) >= get_nnln(nlp.meta)
-    jtprod_lin!(nlp, x, view(v, get_lin(nlp.meta)), Jtv)
-    if get_nnln(nlp.meta) > 0
-      Jtv .+= jtprod_nln(nlp, x, view(v, get_nln(nlp.meta)))
-    end
-  else
+  if get_nnln(nlp.meta) > 0
     jtprod_nln!(nlp, x, view(v, get_nln(nlp.meta)), Jtv)
     if get_nlin(nlp.meta) > 0
+      # TODO: make this more efficient. Maybe preallocate a Jtv vector.
       Jtv .+= jtprod_lin(nlp, x, view(v, get_lin(nlp.meta)))
     end
+  elseif get_nlin(nlp.meta) > 0
+    jtprod_lin!(nlp, x, view(v, get_lin(nlp.meta)), Jtv)
   end
   return Jtv
 end
@@ -705,6 +672,7 @@ Return the Jacobian at `x` as a linear operator.
 The resulting object may be used as if it were a matrix, e.g., `J * v` or `J' * v`.
 The values `Jv` and `Jtv` are used as preallocated storage for the operations.
 This function is only available if both `nlp.meta.jprod_available` and `nlp.meta.jtprod_available` are set to `true`.
+The Jacobian of the nonlinear constraints appears before that of the linear constraints.
 """
 function jac_op!(
   nlp::AbstractNLPModel{T, S},
@@ -750,6 +718,7 @@ Return the Jacobian given by `(rows, cols, vals)` as a linear operator.
 The resulting object may be used as if it were a matrix, e.g., `J * v` or `J' * v`.
 The values `Jv` and `Jtv` are used as preallocated storage for the operations.
 This function is only available if both `nlp.meta.jprod_available` and `nlp.meta.jtprod_available` are set to `true`.
+The Jacobian of the nonlinear constraints appears before that of the linear constraints.
 """
 function jac_op!(
   nlp::AbstractNLPModel{T, S},
