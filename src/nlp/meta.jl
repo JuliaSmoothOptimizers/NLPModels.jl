@@ -196,12 +196,6 @@ function NLPModelMeta{T, S}(
   nnln == 0 && nln_nnzj > 0 && error("nln_nnzj > 0 but nnln == 0")
   nnln > 0 && nln_nnzj == 0 && error("nln_nnzj == 0 but nnln > 0")
   nnln > 0 && nnzh == 0 && error("nnzh == 0 but nnln > 0")
-  if nlin > 0
-    @assert 0 < lin_nnzj ≤ nlin * nvar
-  end
-  if nnln > 0
-    @assert 0 < nln_nnzj ≤ nnln * nvar
-  end
 
   if variable_bounds_analysis
     ifix = findall(lvar .== uvar)
