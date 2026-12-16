@@ -47,7 +47,7 @@ The following keyword arguments are accepted:
 - `lin_nnzj`: number of elements needed to store the nonzeros in the Jacobian of linear constraints
 - `nln_nnzj`: number of elements needed to store the nonzeros in the Jacobian of nonlinear constraints
 - `nnzh`: number of elements needed to store the nonzeros in the Hessian of the Lagrangian
-- `lin`: indices of linear constraints
+- `nlin`: number of linear constraints
 - `minimize`: true if optimize == minimize
 - `islp`: true if the problem is a linear program
 - `name`: problem name
@@ -76,9 +76,11 @@ The following keyword arguments are accepted:
 - `jrng`: indices of constraints of the form cl ≤ c(x) ≤ cu
 - `jfree`: indices of "free" constraints (there shouldn't be any)
 - `jinf`: indices of the visibly infeasible constraints
-- `nlin`: number of linear constraints
+- `lin`: indices of linear constraints
 - `nnln`: number of nonlinear general constraints
 - `nln`: indices of nonlinear constraints
+
+Nonlinear constraints always appear before linear constraints. Hence, `nln` is always `1:nnln` and `lin` is always `(nnln + 1):ncon`.
 
 The attributes `ifix`, `ilow`, `iupp`, `irng`, `ifree`, and `iinf` are not computed if `variable_bounds_analysis` is set to `false`.
 The attributes `jfix`, `jlow`, `jupp`, `jrng`, `jfree`, and `jinf` are not computed if `constraint_bounds_analysis` is set to `false`.
@@ -121,8 +123,8 @@ struct NLPModelMeta{T, S} <: AbstractNLPModelMeta{T, S}
   nlin::Int
   nnln::Int
 
-  lin::Vector{Int}
-  nln::Vector{Int}
+  lin::UnitRange{Int}
+  nln::UnitRange{Int}
 
   minimize::Bool
   islp::Bool
@@ -147,22 +149,22 @@ function NLPModelMeta{T, S}(
   x0::S = fill!(S(undef, nvar), zero(T)),
   lvar::S = fill!(S(undef, nvar), T(-Inf)),
   uvar::S = fill!(S(undef, nvar), T(Inf)),
-  nlvb = nvar,
-  nlvo = nvar,
-  nlvc = nvar,
-  ncon = 0,
+  nlvb::Int = nvar,
+  nlvo::Int = nvar,
+  nlvc::Int = nvar,
+  ncon::Int = 0,
   y0::S = fill!(S(undef, ncon), zero(T)),
   lcon::S = fill!(S(undef, ncon), T(-Inf)),
   ucon::S = fill!(S(undef, ncon), T(Inf)),
-  nnzo = nvar,
-  nnzj = nvar * ncon,
-  lin_nnzj = 0,
-  nln_nnzj = nnzj - lin_nnzj,
-  nnzh = nvar * (nvar + 1) ÷ 2,
-  lin = Int[],
+  nnzo::Int = nvar,
+  nnzj::Int = nvar * ncon,
+  lin_nnzj::Int = 0,
+  nln_nnzj::Int = nnzj - lin_nnzj,
+  nnzh::Int = nvar * (nvar + 1) ÷ 2,
+  nlin::Int = 0,
   minimize::Bool = true,
   islp::Bool = false,
-  name = "Generic",
+  name::AbstractString = "Generic",
   variable_bounds_analysis::Bool = true,
   constraint_bounds_analysis::Bool = true,
   sparse_jacobian::Bool = true,
@@ -180,8 +182,20 @@ function NLPModelMeta{T, S}(
 
   @lencheck nvar x0 lvar uvar
   @lencheck ncon y0 lcon ucon
-  @rangecheck 1 ncon lin
   @assert nnzj == lin_nnzj + nln_nnzj
+  @assert 0 ≤ nlin ≤ ncon
+
+  # nonlinear constraints appear before linear constraints by convention
+  nnln = ncon - nlin
+  nln = 1:nnln
+  lin = (nnln + 1):ncon
+
+  # simple sanity checks
+  nlin == 0 && lin_nnzj > 0 && error("lin_nnzj > 0 but nlin == 0")
+  nlin > 0 && lin_nnzj == 0 && error("lin_nnzj == 0 but nlin > 0")
+  nnln == 0 && nln_nnzj > 0 && error("nln_nnzj > 0 but nnln == 0")
+  # It is allowed that nnln > 0 but yet nln_nnzj == 0 if the user classifies linear constraints as nonlinear.
+  # Similarly, it is allowed that nnln > 0 but yet nnzh == 0.
 
   if variable_bounds_analysis
     # Bound partitions are host metadata, even when the bounds live on a GPU.
@@ -219,10 +233,6 @@ function NLPModelMeta{T, S}(
     jfree = Int[]
     jinf = Int[]
   end
-
-  nln = setdiff(1:ncon, lin)
-  nlin = length(lin)
-  nnln = length(nln)
 
   NLPModelMeta{T, S}(
     nvar,
@@ -294,7 +304,7 @@ function NLPModelMeta(
   lin_nnzj = get_lin_nnzj(meta),
   nln_nnzj = get_nln_nnzj(meta),
   nnzh = get_nnzh(meta),
-  lin = get_lin(meta),
+  nlin = get_nlin(meta),
   minimize::Bool = get_minimize(meta),
   islp::Bool = get_islp(meta),
   name = get_name(meta),
@@ -326,7 +336,7 @@ function NLPModelMeta(
     lin_nnzj = lin_nnzj,
     nln_nnzj = nln_nnzj,
     nnzh = nnzh,
-    lin = lin,
+    nlin = nlin,
     minimize = minimize,
     islp = islp,
     name = name,

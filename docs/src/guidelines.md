@@ -87,10 +87,14 @@ The following functions should be defined:
   - `hess_dense!(nlp, x, y, Hx; obj_weight=1)` (dense Hessian)
   - `hprod!(nlp, x, y, v, Hv; obj_weight=1)`
 
-The linear constraints are specified at the initialization of the `NLPModelMeta` using the keyword arguement `lin`.
-The indices of linear and nonlinear constraints are respectively available in `nlp.meta.lin` and `nlp.meta.nln`.
+The number of linear constraints is specified at the initialization of the `NLPModelMeta` using the keyword arguement `nlin`.
+The indices of nonlinear and linear constraints are always set to `nlp.meta.nln = 1:nnln` and `nlp.meta.lin = (nnln + 1):ncon`, respectively, where `nnln = ncon - nlin` is the number of nonlinear constraints.
+Thus, by convention, nonlinear constraints must always appear before linear constraints.
+The constraint limit vectors `lcon` and `ucon` must be defined accordingly, as must vectors of Lagrange multipliers.
+
 If your model uses only linear (resp. nonlinear) constraints, then it suffices to implement the `*_lin` (resp. `*_nln`) functions.
-Alternatively, one could implement only the functions without the suffixes `_nln!` (e.g., only `cons!`), but this might run into errors with tools differentiating linear and nonlinear constraints.
+Note that is it not an error to group a linear constraint together with the nonlinear constraints; it simply implies that a solver may reevaluate that constraint instead of exploiting its linearity.
+For efficiency reasons, certain solvers evaluate the Jacobian of linear constraints only once, and subsequently only evaluate that of nonlinear constraints.
 
 If the Jacobian or the Hessian of the Lagrangian is dense, there is no need to implement the corresponding `*_structure!` and `*_coord!` methods.
 Only the corresponding `*_dense!` methods need to be implemented.

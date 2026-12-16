@@ -5,8 +5,8 @@ Simple model for testing purposes.
 Modified problem 14 in the Hock-Schittkowski suite
 
      min   (x₁ - 2)² + (x₂ - 1)²
-    s.to   x₁ - 2x₂ + 1 = 0
-           -x₁² / 4 - x₂² + 1 ≥ 0
+    s.to  -x₁² / 4 - x₂² + 1 ≥ 0
+           x₁ - 2x₂ + 1 = 0
            0 ≤ x ≤ 1
 
 x₀ = [2.0, 2.0].
@@ -17,7 +17,7 @@ mutable struct SimpleNLPModel{T, S} <: AbstractNLPModel{T, S}
   p::T
 end
 
-function SimpleNLPModel(::Type{T}; p = T(4)) where {T}
+function SimpleNLPModel(::Type{T}; p::T = T(4)) where {T}
   meta = NLPModelMeta(
     2,
     nnzh = 2,
@@ -26,9 +26,9 @@ function SimpleNLPModel(::Type{T}; p = T(4)) where {T}
     uvar = ones(T, 2),
     x0 = [T(2.0); T(2.0)],
     lcon = [zero(T); zero(T)],
-    ucon = [zero(T); T(Inf)],
+    ucon = [T(Inf); zero(T)],
     name = "Simple NLP Model",
-    lin = [1],
+    nlin = 1,
     lin_nnzj = 2,
     nln_nnzj = 2,
   )
@@ -36,7 +36,7 @@ function SimpleNLPModel(::Type{T}; p = T(4)) where {T}
   return SimpleNLPModel(meta, Counters(), T(p))
 end
 
-SimpleNLPModel(; p = 4.0) = SimpleNLPModel(Float64; p = p)
+SimpleNLPModel(; kwargs...) = SimpleNLPModel(Float64; kwargs...)
 
 function NLPModels.obj(nlp::SimpleNLPModel, x::AbstractVector)
   @lencheck 2 x
@@ -74,8 +74,8 @@ function NLPModels.hess_coord!(
   @lencheck 2 x y vals
   increment!(nlp, :neval_hess)
   vals .= 2obj_weight
-  vals[1] -= 2y[2] / nlp.p
-  vals[2] -= 2y[2]
+  vals[1] -= 2y[1] / nlp.p
+  vals[2] -= 2y[1]
   return vals
 end
 
@@ -90,8 +90,8 @@ function NLPModels.hprod!(
   @lencheck 2 x y v Hv
   increment!(nlp, :neval_hprod)
   Hv .= 2obj_weight * v
-  Hv[1] -= (2y[2] / nlp.p) * v[1]
-  Hv[2] -= 2y[2] * v[2]
+  Hv[1] -= (2y[1] / nlp.p) * v[1]
+  Hv[2] -= 2y[1] * v[2]
   return Hv
 end
 
@@ -208,10 +208,10 @@ function NLPModels.jth_hess_coord!(
   @lencheck 2 x vals
   increment!(nlp, :neval_jhess)
   if j == 1
-    vals .= 0
-  elseif j == 2
     vals[1] = -2 / nlp.p
     vals[2] = -2
+  elseif j == 2
+    vals .= 0
   end
   return vals
 end
@@ -226,10 +226,10 @@ function NLPModels.jth_hprod!(
   @lencheck 2 x v Hv
   increment!(nlp, :neval_jhprod)
   if j == 1
-    Hv .= 0
-  elseif j == 2
     Hv[1] = -(2 / nlp.p) * v[1]
     Hv[2] = -2v[2]
+  elseif j == 2
+    Hv .= 0
   end
   return Hv
 end
@@ -244,7 +244,7 @@ function NLPModels.ghjvprod!(
   @lencheck nlp.meta.nvar x g v
   @lencheck nlp.meta.ncon gHv
   increment!(nlp, :neval_hprod)
-  gHv .= [T(0); -(2 * g[1] / nlp.p) * v[1] - 2 * g[2] * v[2]]
+  gHv .= [-(2 * g[1] / nlp.p) * v[1] - 2 * g[2] * v[2]; T(0)]
   return gHv
 end
 
@@ -264,7 +264,7 @@ function BatchSimpleNLPModel(ps::Vector{T}) where {T}
       uvar = ones(T, 1, 2),
       x0 = [T(2.0) T(2.0);],
       lcon = [zero(T) zero(T);],
-      ucon = [zero(T) T(Inf);],
+      ucon = [T(Inf) zero(T);],
       name = "Batch simple NLP Model",
       nnzj = 4,
     ),
