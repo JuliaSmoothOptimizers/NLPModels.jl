@@ -22,6 +22,9 @@
 
   # Basic methods
   @test obj(nlp, x) ≈ f(x)
+  fx = zeros(1)
+  @test obj!(nlp, x, fx) === fx
+  @test fx[1] ≈ f(x)
   @test grad(nlp, x) ≈ ∇f(x)
   @test hess(nlp, x) ≈ tril(H(x))
   @test hprod(nlp, x, v) ≈ H(x) * v
