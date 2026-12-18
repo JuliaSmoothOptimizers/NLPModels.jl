@@ -1,4 +1,4 @@
-export obj, grad, grad!, objgrad, objgrad!, objcons, objcons!
+export obj, obj!, grad, grad!, objgrad, objgrad!, objcons, objcons!
 export cons, cons!, cons_lin, cons_lin!, cons_nln, cons_nln!
 export jth_con, jth_congrad, jth_congrad!, jth_sparse_congrad
 export jac_structure!, jac_structure, jac_coord!, jac_coord
@@ -20,6 +20,23 @@ export jac_dense!, hess_dense!
 Evaluate ``f(x)``, the objective function of `nlp` at `x`.
 """
 function obj end
+
+"""
+    f = obj!(nlp, x, f)
+
+Evaluate ``f(x)``, the objective function of `nlp` at `x`, in place: `f` is an array with one
+element, of the same storage type as `x`, and is overwritten with the value of ``f(x)``.
+
+The default calls [`obj`](@ref). A model that stores its data on a device such as a GPU can
+override it to write the objective without leaving the device, since [`obj`](@ref) returns a host
+scalar and so makes the caller wait for the device.
+"""
+function obj!(nlp::AbstractNLPModel, x::AbstractVector, f::AbstractArray)
+  @lencheck get_nvar(nlp.meta) x
+  @lencheck 1 f
+  fill!(f, obj(nlp, x))
+  return f
+end
 
 """
     g = grad(nlp, x)
